@@ -9,7 +9,7 @@ WiFiServer server(80);
 
 // Variable to store the HTTP request
 
-String header = "fetch('/led/on')";
+String header;
 
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -20,22 +20,52 @@ const char index_html[] PROGMEM = R"rawliteral(
   <title>Document</title>
 </head>
 <style>
-  #Controls{
-    width: 300px;
+ 
+  
+  #Forwards{
+    width: 200px;
     height: 400px;
-    background-color: black;
+    background-color: rgb(0, 0, 0);
+    align-self: left;
+  }
+  #Backwards{
+    width: 200px;
+    height: 400px;
+    background-color: red;
     align-self: left;
   }
 </style>
 <body>
-  <div id= "Controls"> </div>
+  <div id= "Forwards"></div>
+  <br>
+  <br>
+  <br>
+  <br>
+  <div id="Backwards"></div>
 
   <script>
-    document.addEventListener("touchstart", e=>{
-      fetch('/led/on');
+    const forwards = document.getElementById("Forwards");
+    const backwards = document.getElementById("Backwards");
+
+    // goes forwards when touched
+    forwards.addEventListener("touchstart", e=>{
+      e.preventDefault(); //prevenmt default behavior like scrolling
+      fetch('/forwards/on'); //fetches the command to move forwards
+      
     })
-    document.addEventListener("touchend", e=>{
-      fetch('/led/off');
+    forwards.addEventListener("touchend", e=>{
+      fetch('/forwards/off'); //stops moving forwards
+      
+    })
+    //goes backwards when touched
+    backwards.addEventListener("touchstart", e=>{
+      e.preventDefault();
+      fetch('/backwards/on'); // fetches the command to move backwards
+      
+    })
+    backwards.addEventListener("touchend", e=>{
+      fetch('/backwards/off'); // stops moving backwards
+      
     })
 
   </script>
@@ -45,14 +75,18 @@ const char index_html[] PROGMEM = R"rawliteral(
 
 
 
-// Assign output variables to GPIO pins
-const int output26 = 4;
+// Assign output variables to GPIO pin
+char output4 = 4;
+char output5 = 5;
 
 
 void setup() {
   Serial.begin(115200);
   // Initialize the output variables as outputs
-  pinMode(output26, OUTPUT);
+  pinMode(output4, OUTPUT);
+  pinMode(output5, OUTPUT);
+  digitalWrite(output4,LOW);
+  digitalWrite(output5,LOW);
 
   
   // Connect to Wi-Fi network with SSID and password
@@ -90,12 +124,21 @@ void loop(){
             client.println();
             
             // turns the GPIOs on and off
-            while(header.indexOf("/led/on") >= 0){
-              digitalWrite(output26, HIGH);
+            if(header.indexOf("/forwards/on") >= 0){
+              digitalWrite(output4, HIGH);
               break;
             }
-            while(header.indexOf("/led/off") >= 0){
-              digitalWrite(output26, LOW);
+            if(header.indexOf("/forwards/off") >= 0){
+              digitalWrite(output4, LOW);
+              break;
+            }
+
+            if(header.indexOf("/backwards/on") >= 0){
+              digitalWrite(output5, HIGH);
+              break;
+            }
+            if(header.indexOf("/backwards/off") >= 0){
+              digitalWrite(output5, LOW);
               break;
             }
 
